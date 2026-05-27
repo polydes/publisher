@@ -1,0 +1,28 @@
+{
+  "group": "com.polydes",
+  "id": "com.polydes.publisher",
+  "name": "Publisher",
+  "description": "Allows games to easily be published via ftp.",
+  "tags": ["workflow"],
+  "type": "game",
+  "author": "Justin Espedal",
+  "website": "http://www.polydes.com/repo/toolset/com.polydes.publisher",
+  "repository": "https://www.polydes.com/repo",
+  "target": "stencyl-4.2.0",
+  "version": "0.1.0",
+
+  "icon": "icon.png",
+
+  "toolset": {
+    "src": [
+      {"type": "java", "path": "src"}
+    ],
+    "dependencies": [
+      "platform:ch.qos.reload4j:reload4j",
+      "maven:commons-net:commons-net:3.4",
+      "maven:com.jcraft:jsch:0.1.53"
+    ],
+    "mainClass": "com.polydes.publisher.PublisherExtension",
+    "internalVersion": "1"
+  }
+}
