@@ -20,22 +20,24 @@ import javax.swing.JPanel;
 import org.apache.log4j.Logger;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import stencyl.app.comp.ButtonBarFactory;
+import stencyl.app.comp.GroupButton;
+import stencyl.app.comp.dg.DialogPanel;
+import stencyl.app.comp.dg.StencylDialog;
+import stencyl.app.comp.propsheet.DialogPanelWrapper;
+import stencyl.app.comp.propsheet.PropertiesSheetBuilder;
+import stencyl.app.comp.propsheet.PropertiesSheetBuilder.FieldBuilder;
+import stencyl.app.comp.propsheet.PropertiesSheetSupport;
+import stencyl.app.lnf.Theme;
+import stencyl.core.api.datatypes.DataContext;
+import stencyl.core.api.datatypes.DataType;
+import stencyl.core.api.fs.Locations;
+import stencyl.core.datatypes.Types;
+import stencyl.core.io.FileHelper;
+import stencyl.core.io.XmlHelper;
+import stencyl.core.loc.LanguagePack;
 
-import com.polydes.common.data.types.DataType;
-import com.polydes.common.data.types.Types;
-import com.polydes.common.io.XML;
-import com.polydes.common.ui.propsheet.PropertiesSheetBuilder;
-import com.polydes.common.ui.propsheet.PropertiesSheetBuilder.FieldBuilder;
-import com.polydes.common.ui.propsheet.PropertiesSheetSupport;
-
-import stencyl.sw.lnf.Theme;
-import stencyl.sw.loc.LanguagePack;
-import stencyl.sw.util.FileHelper;
-import stencyl.sw.util.Locations;
-import stencyl.sw.util.comp.ButtonBarFactory;
-import stencyl.sw.util.comp.GroupButton;
-import stencyl.sw.util.dg.DialogPanel;
-import stencyl.sw.util.dg.StencylDialog;
+import static stencyl.core.api.fs.LocationProvider.DefaultLocations.getFile;
 
 public abstract class PromptDialog extends StencylDialog
 {
@@ -298,7 +300,7 @@ public abstract class PromptDialog extends StencylDialog
 		
 		proxy = new HashMap<String, Object>();
 		
-		pss = new PropertiesSheetSupport(panel, proxy);
+		pss = new PropertiesSheetSupport(new DialogPanelWrapper(panel), proxy);
 		builder = pss.build();
 		
 		if(persistenceKey != null)
@@ -397,7 +399,7 @@ public abstract class PromptDialog extends StencylDialog
 			return;
 		}
 		
-		File file = new File(Locations.getPrefsDirectory() + "persist-"+persistenceKey+".xml");
+		File file = getFile(Locations.WS_PREFS, "persist-"+persistenceKey+".xml");
 		if(!file.exists())
 		{
 			return;
@@ -407,7 +409,7 @@ public abstract class PromptDialog extends StencylDialog
 		{
 			Document doc = FileHelper.readXMLFromFile(file);
 			Element root = doc.getDocumentElement();
-			for(Element propertyElement : XML.children(root))
+			for(Element propertyElement : XmlHelper.children(root))
 			{
 				Property property = propertyMap.get(propertyElement.getTagName());
 				if(property == null)
@@ -430,7 +432,7 @@ public abstract class PromptDialog extends StencylDialog
 						property.getPropertyClass().getName()));
 					continue;
 				}
-				proxy.put(property.id, property.result = type.decode(propertyElement.getAttribute("value")));
+				proxy.put(property.id, property.result = type.decode(propertyElement.getAttribute("value"), DataContext.NO_CONTEXT));
 			}
 		}
 		catch (IOException e)
@@ -446,7 +448,7 @@ public abstract class PromptDialog extends StencylDialog
 			return;
 		}
 		
-		File file = new File(Locations.getPrefsDirectory() + "persist-"+persistenceKey+".xml");
+		File file = getFile(Locations.WS_PREFS, "persist-"+persistenceKey+".xml");
 		
 		try
 		{
@@ -466,7 +468,7 @@ public abstract class PromptDialog extends StencylDialog
 				}
 				
 				Element propertyElement = doc.createElement(property.id);
-				propertyElement.setAttribute("value", type.checkEncode(proxy.get(property.id)));
+				propertyElement.setAttribute("value", type.checkEncode(proxy.get(property.id), DataContext.NO_CONTEXT));
 				root.appendChild(propertyElement);
 			}
 			doc.appendChild(root);

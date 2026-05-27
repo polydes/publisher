@@ -1,57 +1,76 @@
 package com.polydes.publisher;
 
+import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.Map;
 import java.util.TreeMap;
 
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
+import javax.swing.*;
 
 import org.apache.log4j.Logger;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import com.jcraft.jsch.JSchException;
-import com.polydes.common.data.types.Types;
-import com.polydes.common.io.XML;
-import com.polydes.common.ui.propsheet.PropertiesSheetBuilder;
-import com.polydes.common.ui.propsheet.PropertiesSheetSupport;
 import com.polydes.publisher.FTPHelper.FTPConnectionType;
+import stencyl.app.comp.datatypes.filepath.FilePathEditor;
+import stencyl.app.comp.datatypes.selection.DropdownMappedSelectionEditor;
+import stencyl.app.comp.propsheet.PropertiesSheetBuilder;
+import stencyl.app.comp.propsheet.PropertiesSheetSupport;
+import stencyl.core.api.fs.Locations;
+import stencyl.core.datatypes.Types;
+import stencyl.core.ext.app.AppExtension;
+import stencyl.core.io.FileHelper;
+import stencyl.core.io.XML;
+import stencyl.core.io.XmlHelper;
+import stencyl.core.lib.IProject;
+import stencyl.sw.app.main.Menu;
+import stencyl.sw.app.main.Menu.MenuAddon;
 
-import stencyl.core.lib.Game;
-import stencyl.sw.ext.BaseExtension;
-import stencyl.sw.ext.OptionsPanel;
-import stencyl.sw.util.FileHelper;
-import stencyl.sw.util.Locations;
+import static stencyl.core.api.fs.LocationProvider.DefaultLocations.getFile;
 
-public class PublisherExtension extends BaseExtension
+public class PublisherExtension extends AppExtension
 {
 	private static JFrame publisherWindow;
 	
 	private static final Logger log = Logger.getLogger(PublisherExtension.class);
 	
 	private static Map<String, Site> sites;
-	
-	/*
-	 * Happens when StencylWorks launches. 
-	 * 
-	 * Avoid doing anything time-intensive in here, or it will
-	 * slow down launch.
-	 */
+
 	@Override
-	public void onStartup()
-	{
-		super.onStartup();
-		
-		isInMenu = true;
-		menuName = "Publisher";
-		
-		isInGameCenter = false;
-//		gameCenterName = "Publisher";
+	public void onLoad() {
+		super.onLoad();
+
+		Action a = new AbstractAction() {
+			{
+				putValue(Action.NAME, getInfo().getName());
+			}
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				onMenuActivate();
+			}
+		};
+		JMenuItem menuItem = new JMenuItem(a);
+
+		getAddons().setAddon(Menu.EXTENSIONS_MENU_ADDON, (MenuAddon) ()->menuItem);
 	}
-	
+
+	@Override
+	public void onGameSave(IProject project) {
+
+	}
+
+	@Override
+	public void onGameOpened(IProject project) {
+
+	}
+
+	@Override
+	public void onGameClosed(IProject project) {
+		dispose();
+	}
+
 	public void dispose()
 	{
 		if(publisherWindow != null)
@@ -66,15 +85,7 @@ public class PublisherExtension extends BaseExtension
 		}
 	}
 	
-	/*
-	 * Happens when the extension is told to display.
-	 * 
-	 * May happen multiple times during the course of the app. 
-	 * 
-	 * A good way to handle this is to make your extension a singleton.
-	 */
-	@Override
-	public void onActivate()
+	public void onMenuActivate()
 	{
 		//for testing
 		if(publisherWindow != null)
@@ -116,22 +127,24 @@ public class PublisherExtension extends BaseExtension
 					}
 					
 					public UploadPrompt(JFrame owner) { super(owner, "Publish Game"); }
-					
+
 					@Override
 					protected void createSheet(PropertiesSheetSupport sheet, PropertiesSheetBuilder builder)
 					{
-						var siteChooser = field(site)._selection(Types._String);
+						var stringSelectionBuilder = DropdownMappedSelectionEditor.getBuilder(Types._StringSelection);
+
+						var siteChooser = field(site)._editor(stringSelectionBuilder);
 						for(Site site : sites.values())
 						{
 							siteChooser.option(site.getLabel(), site.getUrl());
 						}
 						siteChooser.add();
-						
-						field(gameFile)._filePath().startFromSelected().validate(file -> {
+
+						field(gameFile)._editor(FilePathEditor.BUILDER).startFromSelected().validate(file -> {
 							return file.getName().endsWith(".zip");
 						}).add();
-						
-						field(gameName)._string().add();
+
+						field(gameName)._editor(Types._String).add();
 					}
 				};
 				
@@ -204,7 +217,7 @@ public class PublisherExtension extends BaseExtension
 	{
 		sites = new TreeMap<>();
 		
-		File sourceFile = new File(Locations.getPrefsDirectory(), "publisher-sites.xml");
+		File sourceFile = getFile(Locations.WS_PREFS, "publisher-sites.xml");
 		if(sourceFile.exists())
 		{
 			try
@@ -212,7 +225,7 @@ public class PublisherExtension extends BaseExtension
 				Document doc = FileHelper.readXMLFromFile(sourceFile);
 				
 				Element sitesElement = doc.getDocumentElement();
-				for(Element siteElement : XML.children(sitesElement))
+				for(Element siteElement : XmlHelper.children(sitesElement))
 				{
 					Site site = new Site();
 			    	site.setUrl(XML.read(siteElement, "url"));
@@ -247,72 +260,5 @@ public class PublisherExtension extends BaseExtension
 				sites = null;
 			}
 		}
-	}
-
-	/*
-	 * Happens when StencylWorks closes.
-	 *  
-	 * Usually used to save things out.
-	 */
-	@Override
-	public void onDestroy()
-	{
-	}
-	
-	@Override
-	protected boolean hasOptions()
-	{
-		return false;
-	}
-	
-	@Override
-	public OptionsPanel onOptions()
-	{
-		return null;
-	}
-	
-	@Override
-	public JPanel onGameCenterActivate()
-	{
-		return null;
-	}
-	
-	/*
-	 * Happens when the extension is first installed.
-	 */
-	@Override
-	public void onInstall()
-	{
-	}
-	
-	/*
-	 * Happens when the extension is uninstalled.
-	 * 
-	 * Clean up files.
-	 */
-	@Override
-	public void onUninstall()
-	{
-	}
-
-	@Override
-	public void onGameOpened(Game game)
-	{
-	}
-	
-	@Override
-	public void onGameClosed(Game game)
-	{
-		dispose();
-	}
-
-	@Override
-	public void onGameSave(Game game)
-	{
-	}
-	
-	@Override
-	public void onGameBuild(Game game)
-	{
 	}
 }
