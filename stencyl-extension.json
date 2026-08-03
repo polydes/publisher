@@ -6,7 +6,7 @@
   "tags": ["workflow"],
   "type": "game",
   "author": "Justin Espedal",
-  "website": "http://www.polydes.com/repo/toolset/com.polydes.publisher",
+  "website": "https://www.polydes.com/repo/extensions/com.polydes.publisher",
   "repository": "https://www.polydes.com/repo",
   "target": "stencyl-4.2.0",
   "version": "0.1.0",
