@@ -2,11 +2,12 @@ package com.polydes.publisher;
 
 import java.awt.BorderLayout;
 import java.awt.event.ActionEvent;
-import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -37,7 +38,7 @@ import stencyl.core.io.FileHelper;
 import stencyl.core.io.XmlHelper;
 import stencyl.core.loc.LanguagePack;
 
-import static stencyl.core.api.fs.LocationProvider.DefaultLocations.getFile;
+import static stencyl.core.api.fs.LocationProvider.DefaultLocations.getPath;
 
 public abstract class PromptDialog extends StencylDialog
 {
@@ -399,8 +400,8 @@ public abstract class PromptDialog extends StencylDialog
 			return;
 		}
 		
-		File file = getFile(Locations.WS_PREFS, "persist-"+persistenceKey+".xml");
-		if(!file.exists())
+		Path file = getPath(Locations.WS_PREFS, "persist-"+persistenceKey+".xml");
+		if(!Files.exists(file))
 		{
 			return;
 		}
@@ -448,7 +449,7 @@ public abstract class PromptDialog extends StencylDialog
 			return;
 		}
 		
-		File file = getFile(Locations.WS_PREFS, "persist-"+persistenceKey+".xml");
+		Path file = getPath(Locations.WS_PREFS, "persist-"+persistenceKey+".xml");
 		
 		try
 		{

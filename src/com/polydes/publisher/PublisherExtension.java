@@ -3,6 +3,8 @@ package com.polydes.publisher;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -28,7 +30,8 @@ import stencyl.core.lib.IProject;
 import stencyl.sw.app.main.Menu;
 import stencyl.sw.app.main.Menu.MenuAddon;
 
-import static stencyl.core.api.fs.LocationProvider.DefaultLocations.getFile;
+import static stencyl.core.api.fs.LocationProvider.DefaultLocations.getPath;
+import static stencyl.core.util.PathHelper.extensionOf;
 
 public class PublisherExtension extends AppExtension
 {
@@ -141,7 +144,7 @@ public class PublisherExtension extends AppExtension
 						siteChooser.add();
 
 						field(gameFile)._editor(FilePathEditor.BUILDER).startFromSelected().validate(file -> {
-							return file.getName().endsWith(".zip");
+							return extensionOf(file).equals("zip");
 						}).add();
 
 						field(gameName)._editor(Types._String).add();
@@ -217,8 +220,8 @@ public class PublisherExtension extends AppExtension
 	{
 		sites = new TreeMap<>();
 		
-		File sourceFile = getFile(Locations.WS_PREFS, "publisher-sites.xml");
-		if(sourceFile.exists())
+		Path sourceFile = getPath(Locations.WS_PREFS, "publisher-sites.xml");
+		if(Files.exists(sourceFile))
 		{
 			try
 			{
